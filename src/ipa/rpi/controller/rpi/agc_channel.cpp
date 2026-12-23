@@ -540,13 +540,17 @@ bool AgcChannel::updateLockStatus(DeviceStatus const &deviceStatus)
 	 * Note that we don't know the exposure/gain limits of the sensor, so
 	 * the values we keep requesting may be unachievable. For this reason
 	 * we only insist that we're close to values in the past few frames.
+	 *
+	 * The target is reported as zero for as long as we're desaturating, so
+	 * compare it inclusively. Otherwise an image that stays saturated with
+	 * the exposure already at its limit would never lock.
 	 */
 	if (deviceStatus.exposureTime > lastDeviceStatus_.exposureTime - exposureError &&
 	    deviceStatus.exposureTime < lastDeviceStatus_.exposureTime + exposureError &&
 	    deviceStatus.analogueGain > lastDeviceStatus_.analogueGain - gainError &&
 	    deviceStatus.analogueGain < lastDeviceStatus_.analogueGain + gainError &&
-	    status_.targetExposureValue > lastTargetExposure_ - targetError &&
-	    status_.targetExposureValue < lastTargetExposure_ + targetError)
+	    status_.targetExposureValue >= lastTargetExposure_ - targetError &&
+	    status_.targetExposureValue <= lastTargetExposure_ + targetError)
 		lockCount_ = std::min(lockCount_ + 1, maxLockCount);
 	else if (deviceStatus.exposureTime < lastDeviceStatus_.exposureTime - resetMargin * exposureError ||
 		 deviceStatus.exposureTime > lastDeviceStatus_.exposureTime + resetMargin * exposureError ||
